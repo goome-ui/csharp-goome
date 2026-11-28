@@ -756,6 +756,10 @@ namespace GoomeSharp
             fixed (float* p = values) Native.UiPlotLines(hu, s, p, values.Length, min, max, height);
         }
 
+        /// <summary>A line graph with the range fitted to the data</summary>
+        /// <param name="height">0 is about three lines</param>
+        public void PlotLines(string label, ReadOnlySpan<float> values, double height = 0) => PlotLines(label, values, 0, 0, height);
+
         /// <summary>A bar graph of the values</summary>
         /// <param name="min">Value at the bottom, min &gt;= max fits the range to the data</param>
         /// <param name="max">Value at the top</param>
@@ -766,6 +770,10 @@ namespace GoomeSharp
             fixed (byte* s = U8.A(label))
             fixed (float* p = values) Native.UiPlotBars(hu, s, p, values.Length, min, max, height);
         }
+
+        /// <summary>A bar graph with the range fitted to the data</summary>
+        /// <param name="height">0 is about three lines</param>
+        public void PlotBars(string label, ReadOnlySpan<float> values, double height = 0) => PlotBars(label, values, 0, 0, height);
 
         /// <summary>Starts two panes with a draggable divider. Call SplitNext between them</summary>
         /// <param name="vertical">True stacks them top and bottom</param>
