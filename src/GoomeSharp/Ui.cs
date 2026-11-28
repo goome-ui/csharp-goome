@@ -844,6 +844,9 @@ namespace GoomeSharp
             fixed (byte* s = U8.A(text)) return Native.UiLink(hu, s) != 0;
         }
 
+        /// <summary>A small tag in the theme badge color</summary>
+        public void Badge(string text) => Badge(text, 0);
+
         /// <summary>A small colored tag</summary>
         /// <param name="argb">Tag color, 0 uses the theme badge color</param>
         public void Badge(string text, uint argb)
