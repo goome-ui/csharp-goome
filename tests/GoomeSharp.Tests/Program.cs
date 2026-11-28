@@ -43,7 +43,7 @@ static class Program
             ("offscreen", Offscreen), ("frame", FrameHash), ("events", Events), ("window", WindowMode), ("app", AppMode), ("kit", KitTest), ("widgets2", Widgets2), ("skins", Skins), ("popups", Popups), ("grab", GrabTest),
             ("style", StyleTest), ("pos", PosTest), ("custom", CustomTest), ("store", StoreTest), ("frame copy", FrameCopyTest), ("icons", IconsTest),
             ("looks", LooksTest), ("inputs", InputsTest), ("keymap", KeymapTest), ("config", ConfigTest),
-            ("anims", AnimsTest), ("emoji rtl", EmojiRtlTest), ("ime", ImeTest), ("a11y", A11yTest),
+            ("anims", AnimsTest), ("emoji rtl", EmojiRtlTest), ("ime", ImeTest), ("a11y", A11yTest), ("overloads", OverloadsTest),
         };
         foreach (var (name, run) in tests)
         {
@@ -1927,6 +1927,52 @@ static class Program
         {
             for (int i = 0; i < n; i++) Frame();
         }
+    }
+
+    static uint DrawHash(Action<Ui> body, Action<Ui>? setup = null)
+    {
+        using var g = Goome.OpenOffscreen(240, 160, 1, "overloads");
+        using var u = new Ui(g);
+        u.Theme.Font = Font.BuiltIn;
+        u.Theme.FontSize = 14;
+        u.Theme.AnimMs = 0;
+        setup?.Invoke(u);
+        uint h = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            var c = u.Begin(0)!;
+            body(u);
+            u.End();
+            h = Fnv(c.Pixels, c.Width, c.Height, c.Stride);
+        }
+        return h;
+    }
+
+    static void OverloadsTest()
+    {
+        var data = new float[] { 2, 5, 3, 8, 4, 9, 6 };
+        Check(DrawHash(u => u.Badge("new")) == DrawHash(u => u.Badge("new", 0)));
+        Check(DrawHash(u => u.Badge("new")) != DrawHash(u => u.Badge("new", 0xFFF2C94C)));
+        Check(DrawHash(u => u.Badge("new"), u => u.Theme.Badge = 0xFF2040A0) == DrawHash(u => u.Badge("new", 0xFF2040A0)));
+
+        Check(DrawHash(u => u.PlotLines("p", data, 60)) == DrawHash(u => u.PlotLines("p", data, 0, 0, 60)));
+        Check(DrawHash(u => u.PlotBars("p", data, 60)) == DrawHash(u => u.PlotBars("p", data, 0, 0, 60)));
+        Check(DrawHash(u => u.PlotLines("p", data)) == DrawHash(u => u.PlotLines("p", data, 0, 0, 0)));
+        Check(DrawHash(u => u.PlotLines("p", data, 60)) != DrawHash(u => u.PlotLines("p", data, 0, 100, 60)));
+        Check(DrawHash(u => u.PlotBars("p", data, 60)) != DrawHash(u => u.PlotBars("p", data, 0, 100, 60)));
+
+        using var sub = Font.Load(File.ReadAllBytes(Data("sub.ttf")));
+        uint plain = DrawHash(u => u.Label("goome font"));
+        uint pushed = DrawHash(u => { u.PushFont(sub); u.Label("goome font"); u.Pop(); });
+        uint popped = DrawHash(u => { u.PushFont(sub); u.Pop(); u.Label("goome font"); });
+        uint builtIn = DrawHash(u => { u.PushFont(null); u.Label("goome font"); u.Pop(); });
+        uint styled = DrawHash(u => { using (u.Style(font: sub)) u.Label("goome font"); u.Label("goome font"); });
+        uint styledAll = DrawHash(u => { using (u.Style(font: sub)) u.Label("goome font"); });
+        Check(pushed != plain);
+        Check(popped == plain);
+        Check(builtIn == plain);
+        Check(styledAll == pushed);
+        Check(styled != plain && styled != pushed);
     }
 
     static void Widgets2()
