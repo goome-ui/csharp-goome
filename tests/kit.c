@@ -991,10 +991,10 @@ static void looks(void)
     goome_theme *t = goome_ui_theme(u);
     t->font = NULL, t->font_size = 14, t->anim_ms = 0;
     goome_ui_cfg(u)->blink_ms = 0;
-    uint32_t h[12], b[11];
+    uint32_t h[13], b[12];
     look_frame(u, NULL);
     h[0] = look_frame(u, NULL);
-    for (int i = 0; i < 11; i++) {
+    for (int i = 0; i < 12; i++) {
         goome_theme p;
         memset(&p, 0, sizeof(p));
         if (i < GOOME_PRESET_COUNT) CHECK(goome_ui_theme_preset(&p, i) == GOOME_OK);
@@ -1006,9 +1006,9 @@ static void looks(void)
         CHECK(h[1 + i] != h[0] || i == GOOME_PRESET_DARK);
     }
     printf("look hashes");
-    for (int i = 0; i < 12; i++) printf(" %08x", h[i]);
+    for (int i = 0; i < 13; i++) printf(" %08x", h[i]);
     printf("\ntheme bytes");
-    for (int i = 0; i < 11; i++) printf(" %08x", b[i]);
+    for (int i = 0; i < 12; i++) printf(" %08x", b[i]);
     printf("\n");
     goome_ui_scale(u, 1.25);
     look_frame(u, NULL);

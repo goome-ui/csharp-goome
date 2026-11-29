@@ -159,7 +159,7 @@ Want your own package? <code>dotnet pack src/GoomeSharp -c Release -o out</code>
 </p>
 
 ```
-https://github.com/goome-ui/csharp-goome.git?path=/unity/com.goome-ui.goome#v0.5.6
+https://github.com/goome-ui/csharp-goome.git?path=/unity/com.goome-ui.goome#v0.5.8
 ```
 
 <p align="center">

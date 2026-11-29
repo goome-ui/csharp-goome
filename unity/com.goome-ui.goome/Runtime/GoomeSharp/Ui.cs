@@ -757,6 +757,10 @@ namespace GoomeSharp
             fixed (float* p = values) Native.UiPlotLines(hu, s, p, values.Length, min, max, height);
         }
 
+        /// <summary>A line graph with the range fitted to the data</summary>
+        /// <param name="height">0 is about three lines</param>
+        public void PlotLines(string label, ReadOnlySpan<float> values, double height = 0) => PlotLines(label, values, 0, 0, height);
+
         /// <summary>A bar graph of the values</summary>
         /// <param name="min">Value at the bottom, min &gt;= max fits the range to the data</param>
         /// <param name="max">Value at the top</param>
@@ -767,6 +771,10 @@ namespace GoomeSharp
             fixed (byte* s = U8.A(label))
             fixed (float* p = values) Native.UiPlotBars(hu, s, p, values.Length, min, max, height);
         }
+
+        /// <summary>A bar graph with the range fitted to the data</summary>
+        /// <param name="height">0 is about three lines</param>
+        public void PlotBars(string label, ReadOnlySpan<float> values, double height = 0) => PlotBars(label, values, 0, 0, height);
 
         /// <summary>Starts two panes with a draggable divider. Call SplitNext between them</summary>
         /// <param name="vertical">True stacks them top and bottom</param>
@@ -844,6 +852,9 @@ namespace GoomeSharp
             var hu = Handle;
             fixed (byte* s = U8.A(text)) return Native.UiLink(hu, s) != 0;
         }
+
+        /// <summary>A small tag in the theme badge color</summary>
+        public void Badge(string text) => Badge(text, 0);
 
         /// <summary>A small colored tag</summary>
         /// <param name="argb">Tag color, 0 uses the theme badge color</param>
@@ -1322,7 +1333,7 @@ namespace GoomeSharp
         /// <summary>Sets one of the ready made looks. The static overload returns a new theme</summary>
         public void Preset(GoomeSharp.Preset preset)
         {
-            if ((uint)preset > (uint)GoomeSharp.Preset.Rose) throw new ArgumentOutOfRangeException(nameof(preset));
+            if ((uint)preset > (uint)GoomeSharp.Preset.Sky) throw new ArgumentOutOfRangeException(nameof(preset));
             Native.UiThemePreset(T, (int)preset);
         }
 

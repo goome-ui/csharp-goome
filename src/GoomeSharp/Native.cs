@@ -37,6 +37,7 @@ namespace GoomeSharp
         [DllImport(Lib, EntryPoint = "goome_save_ppm", ExactSpelling = true)] internal static extern int SavePpm(byte* path, uint* px, int w, int h, int stride);
 
         [DllImport(Lib, EntryPoint = "goome_window_title", ExactSpelling = true)] internal static extern int WindowTitle(IntPtr g, byte* title);
+        [DllImport(Lib, EntryPoint = "goome_window_icon", ExactSpelling = true)] internal static extern int WindowIcon(IntPtr g, RawBitmap* b);
         [DllImport(Lib, EntryPoint = "goome_window_size", ExactSpelling = true)] internal static extern int WindowSize(IntPtr g, int w, int h);
         [DllImport(Lib, EntryPoint = "goome_window_pos", ExactSpelling = true)] internal static extern int WindowPos(IntPtr g, int* x, int* y, int set);
         [DllImport(Lib, EntryPoint = "goome_window_state", ExactSpelling = true)] internal static extern int WindowState(IntPtr g, int state);

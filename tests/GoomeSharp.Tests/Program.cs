@@ -1396,6 +1396,15 @@ static class Program
         using var o = new Goome(new GoomeOptions { Backend = Backend.Test, TestScript = "end 1" });
         Check(o.Mode == Mode.Overlay && !o.Has(Caps.Window));
         Check(!o.SetTitle("x") && o.State == WindowState.Normal && o.DropPath == null);
+        using (var icon = Bitmap.FromArgb(new uint[16].Select(_ => 0xFFFF0000u).ToArray(), 4, 4))
+        using (var wide = Bitmap.FromArgb(new uint[2048].Select(_ => 0xFFFF0000u).ToArray(), 2048, 1))
+        {
+            Check(o.SetIcon(icon) == GoomeError.NotSupported && o.SetIcon(null) == GoomeError.NotSupported);
+            Check(o.SetIcon(wide) == GoomeError.BadArgument);
+            var gone = Bitmap.FromArgb(new uint[16], 4, 4);
+            gone.Dispose();
+            Check(Throws<ObjectDisposedException>(() => o.SetIcon(gone)));
+        }
         if (OperatingSystem.IsLinux())
             Check(Catch(() => new Goome(new GoomeOptions { Backend = Backend.Gnome, Mode = Mode.Window }).Dispose()) == GoomeError.NotSupported);
     }
@@ -2383,13 +2392,13 @@ static class Program
         t.FontSize = 14;
         t.AnimMs = 0;
         u.Config.BlinkMs = 0;
-        var h = new uint[12];
-        var b = new uint[11];
+        var h = new uint[13];
+        var b = new uint[12];
         LookFrame(u, null);
         h[0] = LookFrame(u, null);
-        for (int i = 0; i < 11; i++)
+        for (int i = 0; i < 12; i++)
         {
-            var p = i <= (int)Preset.Rose ? Theme.Preset((Preset)i) : Theme.Make(makes[i - 7].Accent, makes[i - 7].Dark, makes[i - 7].R);
+            var p = i <= (int)Preset.Sky ? Theme.Preset((Preset)i) : Theme.Make(makes[i - 8].Accent, makes[i - 8].Dark, makes[i - 8].R);
             b[i] = ThemeBytes(p);
             p.FontSize = 14;
             p.AnimMs = 0;
@@ -2401,6 +2410,10 @@ static class Program
         string bytes = string.Join(" ", b.Select(x => x.ToString("x8")));
         Check(bytes == CLine("theme bytes"), $"theme bytes {bytes} vs C {CLine("theme bytes")}");
 
+        for (int i = 0; i < 8; i++) if (i != (int)Preset.Sky) Check(h[1 + i] != h[1 + (int)Preset.Sky], $"sky looks like preset {i}");
+        var sky = Theme.Preset(Preset.Sky);
+        Check(sky.Accent == 0xFF2F7BF6 && sky.Radius == 12 && sky.Bg == 0xFFEEF4FA);
+        Check(Enum.GetValues(typeof(Preset)).Length == 8);
         var mint = Theme.Preset(Preset.Mint);
         Check(mint.Accent == 0xFF5FE0A8 && mint.Radius == 12 && mint.CheckSize == 18 && mint.HoverMs < 0 && mint.Align == Align.Auto && mint.Ease == Ease.Smooth);
         var made = Theme.Make(0x00E5484D, false, 6);
@@ -2411,7 +2424,7 @@ static class Program
         Check(kept.FontMono == font && kept.Radius == 14 && kept.Font.IsBuiltIn && kept.FontHeading == null, "presets keep the fonts of the theme they start from");
         mine.Make(0xFF8B5CF6, true, 12);
         Check(mine.FontMono == font && mine.Radius == 12 && mine.Accent == 0xFF8B5CF6);
-        Check(Throws<ArgumentOutOfRangeException>(() => mine.Preset((Preset)7)));
+        Check(Throws<ArgumentOutOfRangeException>(() => mine.Preset((Preset)8)));
 
         u.Scale(1.25);
         Check(t.FontSize == 17.5 && t.Pad == 12.5 && t.CheckSize == 18 && t.ScrollW == 5);

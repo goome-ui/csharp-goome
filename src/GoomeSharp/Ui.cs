@@ -1332,7 +1332,7 @@ namespace GoomeSharp
         /// <summary>Sets one of the ready made looks. The static overload returns a new theme</summary>
         public void Preset(GoomeSharp.Preset preset)
         {
-            if ((uint)preset > (uint)GoomeSharp.Preset.Rose) throw new ArgumentOutOfRangeException(nameof(preset));
+            if ((uint)preset > (uint)GoomeSharp.Preset.Sky) throw new ArgumentOutOfRangeException(nameof(preset));
             Native.UiThemePreset(T, (int)preset);
         }
 
