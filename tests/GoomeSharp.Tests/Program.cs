@@ -43,7 +43,7 @@ static class Program
             ("offscreen", Offscreen), ("frame", FrameHash), ("events", Events), ("window", WindowMode), ("app", AppMode), ("kit", KitTest), ("widgets2", Widgets2), ("skins", Skins), ("popups", Popups), ("grab", GrabTest),
             ("style", StyleTest), ("pos", PosTest), ("custom", CustomTest), ("store", StoreTest), ("frame copy", FrameCopyTest), ("icons", IconsTest),
             ("looks", LooksTest), ("inputs", InputsTest), ("keymap", KeymapTest), ("config", ConfigTest),
-            ("anims", AnimsTest), ("emoji rtl", EmojiRtlTest), ("ime", ImeTest), ("a11y", A11yTest),
+            ("anims", AnimsTest), ("emoji rtl", EmojiRtlTest), ("ime", ImeTest), ("a11y", A11yTest), ("overloads", OverloadsTest),
         };
         foreach (var (name, run) in tests)
         {
@@ -1396,6 +1396,15 @@ static class Program
         using var o = new Goome(new GoomeOptions { Backend = Backend.Test, TestScript = "end 1" });
         Check(o.Mode == Mode.Overlay && !o.Has(Caps.Window));
         Check(!o.SetTitle("x") && o.State == WindowState.Normal && o.DropPath == null);
+        using (var icon = Bitmap.FromArgb(new uint[16].Select(_ => 0xFFFF0000u).ToArray(), 4, 4))
+        using (var wide = Bitmap.FromArgb(new uint[2048].Select(_ => 0xFFFF0000u).ToArray(), 2048, 1))
+        {
+            Check(o.SetIcon(icon) == GoomeError.NotSupported && o.SetIcon(null) == GoomeError.NotSupported);
+            Check(o.SetIcon(wide) == GoomeError.BadArgument);
+            var gone = Bitmap.FromArgb(new uint[16], 4, 4);
+            gone.Dispose();
+            Check(Throws<ObjectDisposedException>(() => o.SetIcon(gone)));
+        }
         if (OperatingSystem.IsLinux())
             Check(Catch(() => new Goome(new GoomeOptions { Backend = Backend.Gnome, Mode = Mode.Window }).Dispose()) == GoomeError.NotSupported);
     }
@@ -1929,6 +1938,52 @@ static class Program
         }
     }
 
+    static uint DrawHash(Action<Ui> body, Action<Ui>? setup = null)
+    {
+        using var g = Goome.OpenOffscreen(240, 160, 1, "overloads");
+        using var u = new Ui(g);
+        u.Theme.Font = Font.BuiltIn;
+        u.Theme.FontSize = 14;
+        u.Theme.AnimMs = 0;
+        setup?.Invoke(u);
+        uint h = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            var c = u.Begin(0)!;
+            body(u);
+            u.End();
+            h = Fnv(c.Pixels, c.Width, c.Height, c.Stride);
+        }
+        return h;
+    }
+
+    static void OverloadsTest()
+    {
+        var data = new float[] { 2, 5, 3, 8, 4, 9, 6 };
+        Check(DrawHash(u => u.Badge("new")) == DrawHash(u => u.Badge("new", 0)));
+        Check(DrawHash(u => u.Badge("new")) != DrawHash(u => u.Badge("new", 0xFFF2C94C)));
+        Check(DrawHash(u => u.Badge("new"), u => u.Theme.Badge = 0xFF2040A0) == DrawHash(u => u.Badge("new", 0xFF2040A0)));
+
+        Check(DrawHash(u => u.PlotLines("p", data, 60)) == DrawHash(u => u.PlotLines("p", data, 0, 0, 60)));
+        Check(DrawHash(u => u.PlotBars("p", data, 60)) == DrawHash(u => u.PlotBars("p", data, 0, 0, 60)));
+        Check(DrawHash(u => u.PlotLines("p", data)) == DrawHash(u => u.PlotLines("p", data, 0, 0, 0)));
+        Check(DrawHash(u => u.PlotLines("p", data, 60)) != DrawHash(u => u.PlotLines("p", data, 0, 100, 60)));
+        Check(DrawHash(u => u.PlotBars("p", data, 60)) != DrawHash(u => u.PlotBars("p", data, 0, 100, 60)));
+
+        using var sub = Font.Load(File.ReadAllBytes(Data("sub.ttf")));
+        uint plain = DrawHash(u => u.Label("goome font"));
+        uint pushed = DrawHash(u => { u.PushFont(sub); u.Label("goome font"); u.Pop(); });
+        uint popped = DrawHash(u => { u.PushFont(sub); u.Pop(); u.Label("goome font"); });
+        uint builtIn = DrawHash(u => { u.PushFont(null); u.Label("goome font"); u.Pop(); });
+        uint styled = DrawHash(u => { using (u.Style(font: sub)) u.Label("goome font"); u.Label("goome font"); });
+        uint styledAll = DrawHash(u => { using (u.Style(font: sub)) u.Label("goome font"); });
+        Check(pushed != plain);
+        Check(popped == plain);
+        Check(builtIn == plain);
+        Check(styledAll == pushed);
+        Check(styled != plain && styled != pushed);
+    }
+
     static void Widgets2()
     {
         using var g = new Goome(new GoomeOptions { Mode = Mode.Offscreen, Title = "w2", Width = 480, Height = 360 });
@@ -2337,13 +2392,13 @@ static class Program
         t.FontSize = 14;
         t.AnimMs = 0;
         u.Config.BlinkMs = 0;
-        var h = new uint[12];
-        var b = new uint[11];
+        var h = new uint[13];
+        var b = new uint[12];
         LookFrame(u, null);
         h[0] = LookFrame(u, null);
-        for (int i = 0; i < 11; i++)
+        for (int i = 0; i < 12; i++)
         {
-            var p = i <= (int)Preset.Rose ? Theme.Preset((Preset)i) : Theme.Make(makes[i - 7].Accent, makes[i - 7].Dark, makes[i - 7].R);
+            var p = i <= (int)Preset.Sky ? Theme.Preset((Preset)i) : Theme.Make(makes[i - 8].Accent, makes[i - 8].Dark, makes[i - 8].R);
             b[i] = ThemeBytes(p);
             p.FontSize = 14;
             p.AnimMs = 0;
@@ -2355,6 +2410,10 @@ static class Program
         string bytes = string.Join(" ", b.Select(x => x.ToString("x8")));
         Check(bytes == CLine("theme bytes"), $"theme bytes {bytes} vs C {CLine("theme bytes")}");
 
+        for (int i = 0; i < 8; i++) if (i != (int)Preset.Sky) Check(h[1 + i] != h[1 + (int)Preset.Sky], $"sky looks like preset {i}");
+        var sky = Theme.Preset(Preset.Sky);
+        Check(sky.Accent == 0xFF2F7BF6 && sky.Radius == 12 && sky.Bg == 0xFFEEF4FA);
+        Check(Enum.GetValues(typeof(Preset)).Length == 8);
         var mint = Theme.Preset(Preset.Mint);
         Check(mint.Accent == 0xFF5FE0A8 && mint.Radius == 12 && mint.CheckSize == 18 && mint.HoverMs < 0 && mint.Align == Align.Auto && mint.Ease == Ease.Smooth);
         var made = Theme.Make(0x00E5484D, false, 6);
@@ -2365,7 +2424,7 @@ static class Program
         Check(kept.FontMono == font && kept.Radius == 14 && kept.Font.IsBuiltIn && kept.FontHeading == null, "presets keep the fonts of the theme they start from");
         mine.Make(0xFF8B5CF6, true, 12);
         Check(mine.FontMono == font && mine.Radius == 12 && mine.Accent == 0xFF8B5CF6);
-        Check(Throws<ArgumentOutOfRangeException>(() => mine.Preset((Preset)7)));
+        Check(Throws<ArgumentOutOfRangeException>(() => mine.Preset((Preset)8)));
 
         u.Scale(1.25);
         Check(t.FontSize == 17.5 && t.Pad == 12.5 && t.CheckSize == 18 && t.ScrollW == 5);
@@ -2659,6 +2718,27 @@ static class Program
         return Fnv(c.Pixels, c.Width, c.Height, c.Stride);
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static void DrawHeart(Ui u) => u.Image(Heart(), 60, 60);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static void HeartButton(Ui u) => u.ImageButton("ib", Heart(), 60, 60);
+
+    static uint ImageFrame(Ui u, Action<Ui> draw)
+    {
+        double x = 8, y = 8, w = 300, h = 250;
+        var c = u.Begin(0);
+        if (c == null) return 0;
+        if (u.Window("Images", ref x, ref y, ref w, ref h))
+        {
+            draw(u);
+            Collect();
+        }
+        u.WindowEnd();
+        u.End();
+        return Fnv(c.Pixels, c.Width, c.Height, c.Stride);
+    }
+
     static void DressAll(Theme t)
     {
         var d = Dots();
@@ -2708,6 +2788,10 @@ static class Program
             return x;
         }) == h[4], "a pushed theme keeps its icons alive");
         Check(IconFrame(u, 0) == h[0]);
+        using var heart = Heart();
+        uint kept = ImageFrame(u, x => x.Image(heart, 60, 60));
+        Check(ImageFrame(u, DrawHeart) == kept, "an image with no other reference lives until the frame is sent");
+        Check(ImageFrame(u, x => x.ImageButton("ib", heart, 60, 60)) == ImageFrame(u, HeartButton), "same for an image button");
         foreach (var j in junk) j.Dispose();
         junk.Clear();
         Check(Throws<ArgumentOutOfRangeException>(() => u.PushIcon((Icon)22, null)) && Throws<ArgumentOutOfRangeException>(() => t.Icons[(Icon)(-1)] = null));

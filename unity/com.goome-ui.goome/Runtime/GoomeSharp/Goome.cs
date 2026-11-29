@@ -9,7 +9,7 @@ namespace GoomeSharp
     public sealed unsafe class Goome : IDisposable
     {
         /// <summary>The goome version these bindings were built for</summary>
-        public const string Version = "0.5.6";
+        public const string Version = "0.5.8";
 
         IntPtr g;
         readonly Dictionary<IntPtr, Canvas> canvases = new();
@@ -292,6 +292,9 @@ namespace GoomeSharp
             var h = Handle;
             fixed (byte* s = U8.A(title)) return Native.WindowTitle(h, s) == 0;
         }
+
+        /// <summary>Sets the window icon from a Bitmap, it gets copied. null puts the default back. NotSupported on overlay and offscreen, BadArg over 1024 px a side</summary>
+        public GoomeError SetIcon(Bitmap? icon) => (GoomeError)Native.WindowIcon(Handle, icon == null ? null : icon.Ptr);
 
         /// <summary>Changes the client size, in logical px</summary>
         public bool SetSize(int width, int height) => Native.WindowSize(Handle, width, height) == 0;

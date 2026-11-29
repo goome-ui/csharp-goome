@@ -633,6 +633,8 @@ namespace GoomeSharp
         HighContrast,
         /// <summary>Dark with a pink accent, radius 14</summary>
         Rose,
+        /// <summary>Light blue-grey with a blue accent, radius 12</summary>
+        Sky,
     }
 
     /// <summary>An editing action you can rebind with UiConfig.Bind</summary>
