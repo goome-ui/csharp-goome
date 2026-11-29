@@ -9,7 +9,7 @@ const int Retro = 0, Soft = 1, Hud = 2, Dense = 3, Looks = 4;
 
 string[] tabs = { "Play", "Stats", "Gear" };
 string[] modes = { "Story", "Arena", "Sandbox" };
-string[] starts = { "theme_make", "Dark", "Light", "Midnight", "Paper", "Mint", "High contrast", "Rose" };
+string[] starts = { "theme_make", "Dark", "Light", "Midnight", "Paper", "Mint", "High contrast", "Rose", "Sky" };
 string[] code = { "var t = Theme.Make(0xFF8B5CF6, true, 12, u.Theme);", "u.PushTheme(t);", "u.Scale(1.25);" };
 string[] names = { "guest_01", "Mia", "NOVA-7", "render_pass_b" };
 
